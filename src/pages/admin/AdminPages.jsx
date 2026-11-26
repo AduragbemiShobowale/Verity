@@ -460,6 +460,72 @@ export function Rules() {
           <button className="btn primary" disabled={!entry.value.trim() || busy} onClick={() => run(async () => { await q(supabase.from('screening_list').insert({ ...entry, value: entry.value.trim().toLowerCase() }).select()); setEntry({ ...entry, value: '', note: '' }); reload() }, 'Added.')}>Add</button>
         </div>
       </Card>
+      <Webhooks />
+    </>
+  )
+}
+
+// Webhooks: every order status change is POSTed as JSON to each active endpoint (migration 0015).
+function Webhooks() {
+  const [run, busy] = useAction()
+  const [form, setForm] = useState({ url: '', description: '' })
+  const [shown, setShown] = useState(null)
+  const { data, reload } = useLoad(async () => {
+    const [endpoints, log] = await Promise.all([
+      q(supabase.from('webhook_endpoints').select('*').order('id')),
+      rpc('webhook_delivery_log', { p_limit: 20 }),
+    ])
+    return { endpoints, log }
+  })
+  if (!data) return <Loading />
+  const toggle = (e) => run(async () => { await q(supabase.from('webhook_endpoints').update({ active: !e.active }).eq('id', e.id).select()); reload() }, e.active ? 'Webhook paused.' : 'Webhook active.')
+  const ping = (e) => run(async () => { await rpc('webhook_ping', { p_endpoint: e.id }); setTimeout(reload, 2500) }, 'Test event sent. The result appears below in a few seconds.')
+  return (
+    <>
+      <Card title="Webhooks" pad={false}>
+        <div className="card-body muted small">
+          Each order status change is sent as a JSON POST to every active address. The X-Verity-Signature header holds
+          sha256=HMAC-SHA256 of the raw body with the address's secret, so the receiver can check the message came from Verity.
+        </div>
+        {data.endpoints.length === 0 ? <Empty>No webhooks yet.</Empty> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Address</th><th>Secret</th><th>Status</th><th /></tr></thead>
+            <tbody>{data.endpoints.map((e) => (
+              <tr key={e.id}>
+                <td><span className="mono small">{e.url}</span>{e.description && <div className="muted small">{e.description}</div>}</td>
+                <td>{shown === e.id ? <span className="mono small">{e.secret}</span> : <button className="btn ghost sm" onClick={() => setShown(e.id)}>Show</button>}</td>
+                <td><Badge tone={e.active ? 'good' : 'muted'}>{e.active ? 'Active' : 'Paused'}</Badge></td>
+                <td className="nowrap">
+                  <button className="btn sm" disabled={busy} onClick={() => ping(e)}>Send test</button>{' '}
+                  <button className="btn sm" disabled={busy} onClick={() => toggle(e)}>{e.active ? 'Pause' : 'Activate'}</button>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <div className="card-body row">
+          <input placeholder="https://your-system.example/verity-webhook" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} style={{ width: 340 }} />
+          <input placeholder="Description (optional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} style={{ width: 220 }} />
+          <button className="btn primary" disabled={!/^https:\/\/\S+$/.test(form.url.trim()) || busy}
+            onClick={() => run(async () => { await q(supabase.from('webhook_endpoints').insert({ url: form.url.trim(), description: form.description.trim() || null }).select()); setForm({ url: '', description: '' }); reload() }, 'Webhook added.')}>Add webhook</button>
+        </div>
+      </Card>
+      <Card title="Recent webhook deliveries" pad={false}>
+        {data.log.length === 0 ? <Empty>Nothing sent yet.</Empty> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>When</th><th>Event</th><th>Order</th><th>Address</th><th>Result</th></tr></thead>
+            <tbody>{data.log.map((d) => (
+              <tr key={d.id}>
+                <td className="nowrap">{dateTime(d.created_at)}</td>
+                <td>{d.event}{d.payload?.to_status && <div className="muted small">{d.payload.from_status} → {d.payload.to_status}</div>}</td>
+                <td>{d.order_no || '—'}</td>
+                <td className="mono small">{d.url}</td>
+                <td>{d.error ? <Badge tone="bad">{d.error}</Badge> : d.status_code ? <Badge tone={d.status_code < 300 ? 'good' : 'bad'}>HTTP {d.status_code}</Badge> : <Badge tone="muted">Waiting</Badge>}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </Card>
     </>
   )
 }

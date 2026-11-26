@@ -4,6 +4,7 @@ import { supabase, rpc, signedUrl } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { money, date, dateTime, STATUS, ACTIVE_STATUSES } from '../../lib/format'
 import { Card, PageHead, StatusBadge, Badge, Empty, Loading, ReasonModal, Timeline, ValidationReport, useLoad, q, useAction } from '../../components/ui'
+import { ORDER_CSV_SELECT, ordersCsv, downloadCsv } from '../../lib/csv'
 
 export function OrderTableStaff({ rows, onOpen, showCustomer = true }) {
   if (!rows) return <Loading />
@@ -29,16 +30,25 @@ export function AllOrders() {
   const nav = useNavigate()
   const [status, setStatus] = useState('active')
   const [s, setS] = useState('')
-  const { data } = useLoad(() => {
-    let query = supabase.from('orders').select('id,order_no,status,total,updated_at,requested_date,cancel_requested_reason,customers(name)').neq('status', 'draft').order('updated_at', { ascending: false }).limit(300)
+  const [run, busy] = useAction()
+  // the same filters as the list on screen
+  const filtered = (cols, limit) => {
+    let query = supabase.from('orders').select(cols).neq('status', 'draft').order('updated_at', { ascending: false }).limit(limit)
     if (status === 'active') query = query.in('status', ACTIVE_STATUSES)
     else if (status !== 'all') query = query.eq('status', status)
     if (s.trim()) query = query.ilike('order_no', `%${s.trim()}%`)
-    return q(query)
-  }, [status, s])
+    return query
+  }
+  const { data } = useLoad(() => q(filtered('id,order_no,status,total,updated_at,requested_date,cancel_requested_reason,customers(name)', 300)), [status, s])
+  const exportCsv = () => run(async () => {
+    const rows = await q(filtered(ORDER_CSV_SELECT, 10000))
+    downloadCsv(`orders-${status}-${new Date().toISOString().slice(0, 10)}.csv`, ordersCsv(rows))
+  }, 'Orders downloaded.')
   return (
     <>
-      <PageHead title="All orders" sub="Every order with its internal status." />
+      <PageHead title="All orders" sub="Every order with its internal status.">
+        <button className="btn" disabled={busy || !data?.length} onClick={exportCsv}>{busy ? 'Preparing…' : 'Download CSV'}</button>
+      </PageHead>
       <div className="row">
         <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: 240 }}>
           <option value="active">All open orders</option>

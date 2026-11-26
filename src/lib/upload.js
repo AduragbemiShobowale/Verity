@@ -7,6 +7,7 @@ const HEADERS = {
   sku: ['sku', 'code', 'item code', 'product code', 'item no', 'item number', 'part no', 'stock code', 'ref'],
   name: ['name', 'product', 'item', 'description', 'product name', 'item name', 'item description', 'goods'],
   qty: ['qty', 'quantity', 'qnty', 'quantities', 'units', 'no of units', 'amount', 'order qty', 'count', 'pcs'],
+  price: ['unit price', 'price', 'rate', 'unit cost', 'price each', 'unit rate', 'cost'],
 }
 
 export const normalise = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -24,7 +25,7 @@ export function detectColumns(rows) {
   for (let r = 0; r < Math.min(rows.length, 10); r++) {
     const row = rows[r].map((c) => cell(c).toLowerCase())
     const find = (keys) => row.findIndex((h) => keys.includes(h) || keys.some((k) => h.replace(/[^a-z ]/g, '').trim() === k))
-    const cols = { sku: find(HEADERS.sku), name: find(HEADERS.name), qty: find(HEADERS.qty) }
+    const cols = { sku: find(HEADERS.sku), name: find(HEADERS.name), qty: find(HEADERS.qty), price: find(HEADERS.price) }
     if (cols.qty >= 0 && (cols.sku >= 0 || cols.name >= 0)) return { headerRow: r, ...cols }
   }
   return null
@@ -38,6 +39,13 @@ export function similarity(a, b) {
   let common = 0
   for (const w of A) if (B.has(w)) common++
   return (2 * common) / (A.size + B.size)
+}
+
+// Parses a price the way people type it: "9000", "₦9,000", "NGN 9,000.00". Empty or unreadable gives null.
+export function parsePrice(v) {
+  if (typeof v === 'number') return v
+  const s = cell(v).replace(/[^0-9.]/g, '')
+  return s && Number.isFinite(Number(s)) ? Number(s) : null
 }
 
 // Parses a quantity the way people type it: "20", "20 bags", "1,200".
@@ -107,7 +115,9 @@ export function rowsToOrder(rows, catalogue) {
     if (m.how === 'similar') notes.push(`Row ${rowNo}: "${nameText}" read as ${m.product.sku} (${m.product.name}). Check it.`)
     const prev = items.get(m.product.id)
     if (prev) notes.push(`Row ${rowNo}: ${m.product.sku} appears more than once; quantities were added together.`)
-    items.set(m.product.id, { product_id: m.product.id, qty: (prev?.qty || 0) + qty })
+    // the price the customer's sheet quotes is kept so the server can tell them if it is out of date
+    const quoted = cols.price >= 0 ? parsePrice(row[cols.price]) : null
+    items.set(m.product.id, { product_id: m.product.id, qty: (prev?.qty || 0) + qty, ...(quoted != null ? { quoted_price: quoted } : prev?.quoted_price != null ? { quoted_price: prev.quoted_price } : {}) })
   }
   return { items: [...items.values()], unmatched, notes }
 }

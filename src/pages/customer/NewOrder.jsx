@@ -18,7 +18,7 @@ export default function NewOrder() {
   const editId = params.get('edit')
   const [ref, setRef] = useState(null)
   const [orderId, setOrderId] = useState(editId)
-  const [lines, setLines] = useState([]) // {product_id, qty}
+  const [lines, setLines] = useState([]) // {product_id, qty, quoted_price?}
   const [unmatched, setUnmatched] = useState([])
   const [notes, setNotes] = useState([])
   const [addressId, setAddressId] = useState('')
@@ -49,7 +49,7 @@ export default function NewOrder() {
       if (editId) {
         const { data: o } = await supabase.from('orders').select('*, order_items(*)').eq('id', editId).single()
         if (o) {
-          setLines(o.order_items.filter((i) => i.qty_ordered > 0).map((i) => ({ product_id: i.product_id, qty: i.qty_ordered })))
+          setLines(o.order_items.filter((i) => i.qty_ordered > 0).map((i) => ({ product_id: i.product_id, qty: i.qty_ordered, ...(i.quoted_price != null ? { quoted_price: Number(i.quoted_price) } : {}) })))
           setUnmatched(o.unmatched_lines || [])
           setAddressId(o.address_id || '')
           setReqDate(o.requested_date || tomorrow())
@@ -71,7 +71,7 @@ export default function NewOrder() {
 
   const payload = () => ({
     address_id: addressId || null, requested_date: reqDate || null, notes: orderNotes, source,
-    items: lines.map((l) => ({ product_id: l.product_id, qty: l.qty === '' ? null : Number(l.qty) })),
+    items: lines.map((l) => ({ product_id: l.product_id, qty: l.qty === '' ? null : Number(l.qty), ...(l.quoted_price != null ? { quoted_price: l.quoted_price } : {}) })),
     unmatched,
   })
 
@@ -107,12 +107,17 @@ export default function NewOrder() {
   }
   const setQty = (id, qty) => setLines(lines.map((l) => (l.product_id === id ? { ...l, qty } : l)))
   const remove = (id) => setLines(lines.filter((l) => l.product_id !== id))
+  // drops the price quoted in an uploaded sheet, so the line is ordered at the current list price
+  const acceptPrice = (id) => setLines(lines.map((l) => (l.product_id === id ? { product_id: l.product_id, qty: l.qty } : l)))
 
   const applyRows = (rows, kind) => {
     const out = rowsToOrder(rows, ref.catalogue)
     if (out.error) return toast.error(out.error)
     const merged = new Map(lines.map((l) => [l.product_id, l]))
-    for (const it of out.items) merged.set(it.product_id, { product_id: it.product_id, qty: (Number(merged.get(it.product_id)?.qty) || 0) + it.qty })
+    for (const it of out.items) {
+      const prev = merged.get(it.product_id)
+      merged.set(it.product_id, { ...prev, product_id: it.product_id, qty: (Number(prev?.qty) || 0) + it.qty, ...(it.quoted_price != null ? { quoted_price: it.quoted_price } : {}) })
+    }
     setLines([...merged.values()])
     setUnmatched([...unmatched, ...out.unmatched])
     setNotes(out.notes || [])
@@ -221,6 +226,9 @@ export default function NewOrder() {
                       <tr key={l.product_id}>
                         <td><strong>{p.name}</strong><div className="muted small">{p.sku}</div>
                           {errs.map((e, i) => <div key={i} className="small" style={{ color: 'var(--bad)' }}>{e.message}</div>)}
+                          {l.quoted_price != null && Math.abs(l.quoted_price - p.price) > 0.01 && (
+                            <button className="btn sm" style={{ marginTop: 4 }} onClick={() => acceptPrice(l.product_id)}>Use current price {money(p.price)}</button>
+                          )}
                         </td>
                         <td>{stockBadge(p)}</td>
                         <td className="num">{money(p.price)}</td>

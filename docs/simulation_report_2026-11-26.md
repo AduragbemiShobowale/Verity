@@ -138,6 +138,10 @@ gives the fewest false alarms on seeds 0.42–0.44.
    50 PVC-2 pipes, and PVC-2 has had 4,001 in stock since a stock-in on 30 October (it had 9 on 27 October). Re-run
    with PVC-2 at 9 inside a rolled-back block, test 3 returns all six failures, stock included. Output:
    `docs/chapter4_final/02_functional_tests/raw_test_output_2026-11-26.json`.
+   Later the same day the three missing features were built (migrations 0014 and 0015, CSV export of orders) and
+   tests 16b, 19 and 21 now pass: see `docs/chapter4_final/02_functional_tests/test_results_2026-11-26.md`. They do
+   not touch anything the simulation measures (quoted_price is empty for every simulated order, and no webhook
+   endpoint is active).
 7. **Mandatory-field completion** is still 100 %: in every run 17–32, all 258–260 orders that reached approval had an
    address, a date and at least one line.
 8. Runs 15 and 16 share the same `run_at`, because they were made in one statement (one transaction).
