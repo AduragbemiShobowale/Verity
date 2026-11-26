@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import readXlsxFile from 'read-excel-file'
 import { supabase, rpc } from '../../lib/supabase'
-import { money, tomorrow } from '../../lib/format'
+import { money, tomorrow, date } from '../../lib/format'
 import { rowsToOrder, parseCsv, textToRows } from '../../lib/upload'
 import { Card, PageHead, Modal, ValidationReport, Loading, Badge, Empty } from '../../components/ui'
 
@@ -30,6 +30,8 @@ export default function NewOrder() {
   const [checking, setChecking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dup, setDup] = useState(null)
+  const [review, setReview] = useState(false)
+  const [checked, setChecked] = useState(false)
   const [paste, setPaste] = useState(false)
   const [pasteText, setPasteText] = useState('')
   const dirty = useRef(0)
@@ -131,6 +133,22 @@ export default function NewOrder() {
     }
   }
 
+  // Before submitting, the customer sees the whole order with full product names and the full address, and must
+  // tick that they have checked it. A wrong but valid product or address passes every rule, so this is the safeguard.
+  const openReview = async () => {
+    setBusy(true)
+    try {
+      const id = await save()
+      setReport(await rpc('check_order', { p_order: id }))
+      setChecked(false)
+      setReview(true)
+    } catch (e) {
+      toast.error(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const submit = async (confirmDup = false) => {
     setBusy(true)
     try {
@@ -157,6 +175,7 @@ export default function NewOrder() {
 
   if (!ref) return <Loading />
   const fails = (report?.results || []).filter((r) => r.severity === 'fail')
+  const infos = (report?.results || []).filter((r) => r.severity === 'info')
   const failFor = (pid) => fails.filter((r) => r.field === pid)
   const matches = search.length >= 1
     ? ref.catalogue.filter((p) => (p.name + ' ' + p.sku).toLowerCase().includes(search.toLowerCase())).slice(0, 8)
@@ -265,11 +284,50 @@ export default function NewOrder() {
           <Card title="Checks" action={checking ? <span className="muted small">Checking…</span> : report && <Badge tone={report.outcome === 'fail' ? 'bad' : report.outcome === 'warn' ? 'warn' : 'good'}>{report.outcome === 'fail' ? 'Fix before submitting' : report.outcome === 'warn' ? 'Passed with warnings' : 'All checks passed'}</Badge>}>
             {report ? <ValidationReport results={report.results} /> : <p className="muted">Add items to see the checks.</p>}
           </Card>
-          <button className="btn primary lg block" disabled={busy || (!lines.length && !unmatched.length)} onClick={() => submit(false)}>
-            {busy ? 'Submitting…' : 'Submit order'}
+          <button className="btn primary lg block" disabled={busy || (!lines.length && !unmatched.length)} onClick={openReview}>
+            {busy ? 'Please wait…' : 'Review and submit'}
           </button>
         </div>
       </div>
+
+      {review && (
+        <Modal wide title="Check your order before you submit" onClose={() => setReview(false)} footer={<>
+          <button className="btn" onClick={() => setReview(false)}>Go back and change it</button>
+          <button className="btn primary" disabled={!checked || busy} onClick={() => { setReview(false); submit(false) }}>Submit order</button>
+        </>}>
+          <div className="stack">
+            <div className="review-lines">
+              {lines.map((l) => {
+                const p = byId[l.product_id]
+                if (!p) return null
+                return (
+                  <div key={l.product_id} className="review-line">
+                    <div><strong>{p.name}</strong><div className="muted small">{p.sku} · per {p.unit}</div></div>
+                    <div className="num"><strong>{Number(l.qty) || 0} {p.unit}{Number(l.qty) === 1 ? '' : 's'}</strong><div className="muted small">{money(p.price * (Number(l.qty) || 0))}</div></div>
+                  </div>
+                )
+              })}
+              {unmatched.map((u, i) => (
+                <div key={'u' + i} className="review-line"><div><strong>{u.sku || u.name || 'Line'}</strong><div className="small" style={{ color: 'var(--bad)' }}>{u.problem}</div></div><div className="num">{u.qty || ''}</div></div>
+              ))}
+            </div>
+            <div className="review-line">
+              <div><span className="muted small">Deliver to</span>
+                <div><strong>{address ? `${address.label}: ${address.line}` : 'No address chosen'}</strong></div>
+                {address && <div className="muted small">{ref.regions.find((r) => r.id === address.region_id)?.name}{address.instructions ? ` · ${address.instructions}` : ''}</div>}
+              </div>
+              <div className="num"><span className="muted small">On</span><div><strong>{reqDate ? date(reqDate) : 'No date chosen'}</strong></div></div>
+            </div>
+            <div className="row between"><span className="muted">Total including delivery and tax</span><strong>{money(total)}</strong></div>
+            {infos.length > 0 && <ValidationReport results={infos} compact />}
+            {fails.length > 0 && <div className="notice bad">Some checks failed. If you submit now, the order will come back to you to fix.</div>}
+            <label className="review-check">
+              <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+              <span>I have checked this order: the products, sizes, colours, quantities and the delivery address are what I want.</span>
+            </label>
+          </div>
+        </Modal>
+      )}
 
       {dup && (
         <Modal title="Is this a new order?" onClose={() => setDup(null)} footer={<>

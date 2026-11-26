@@ -72,6 +72,8 @@ export const RULE_LABEL = {
   duplicate: 'Duplicate order',
   delivery: 'Delivery date and address',
   unusual_quantity: 'Unusual quantity',
+  new_product: 'Check the product',
+  new_address: 'Check the address',
   all: 'All rules',
 }
 

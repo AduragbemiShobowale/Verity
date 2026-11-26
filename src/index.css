@@ -142,6 +142,12 @@ tr.selected td { background: var(--accent-soft); }
 .vr-item.fail { background: var(--bad-soft); color: #7f1c16; }
 .vr-item.warn { background: var(--warn-soft); color: #6d4600; }
 .vr-item.pass { background: var(--good-soft); color: #155636; }
+/* info notes never block or flag an order; they only ask the customer to look again */
+.vr-item.info { background: var(--info-soft); color: #183d68; }
+.review-lines { display: grid; gap: 6px; }
+.review-line { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.review-check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-weight: 600; cursor: pointer; }
+.review-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
 .vr-item .rule { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; opacity: .8; }
 
 .timeline { display: grid; gap: 0; }
