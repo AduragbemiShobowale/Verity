@@ -88,8 +88,10 @@ Front end:
 - `src/index.css` styles info results and the review summary.
 
 Not changed: the 15 error types and how each is planted, the 200/300 split, the 20 customer profiles, the 4 history
-orders per customer, the scoring, and any live order, customer or product. The live setting `unusual_qty_factor`
-is still 3; runs set the factor only inside their rolled-back block.
+orders per customer, the scoring, and any live order, customer or product. Runs set the factor only inside their
+rolled-back block. The live setting `unusual_qty_factor` was left at 3 at first, which meant the live system ran the
+median rule at factor 3, the combination with the most false alarms in tuning (runs 17-19). No live order was
+submitted in that time. It was set to 4 by `0016_unusual_qty_factor_4.sql` the same day.
 
 ## 4. Factor chosen, and why (recorded before the confirmation runs)
 
