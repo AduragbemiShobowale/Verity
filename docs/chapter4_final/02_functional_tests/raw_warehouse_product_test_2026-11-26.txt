@@ -1,0 +1,8 @@
+Query (rolled back by raising the result as an exception, run 2026-11-26 after migrations 0010 to 0013):
+same steps as raw_warehouse_product_test_2026-10-27.txt
+Returned:
+RESULT [{"case": "13a", "price": 0.00, "saved": true, "active": false, "on_hand": 40, "admin_notified": 1, "catalogue_visible_to_customer": 0}, {"case": "13b", "error": "new row for relation \"products\" violates check constraint \"products_active_needs_price\"", "result": "refused"}, {"case": "14", "error": "You do not have permission to do this.", "result": "refused"}] | test product left behind: 0
+
+Test 3 with PVC-2 stock set to its 27 October level (9) inside a rolled-back block: status validation_failed with
+six fail results (mandatory, sku, quantity x2, stock "PVC pipe, 2 inch, 6 m: only 9 left.", delivery). PVC-2 on_hand
+afterwards: 4001 (unchanged).

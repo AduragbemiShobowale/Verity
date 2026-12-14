@@ -132,6 +132,34 @@ class PageErrorBoundary extends Component {
   }
 }
 
+// Tells a customer whose account is not yet approved what they can do now and what comes next (try first, check later).
+function AccountBanner({ customer }) {
+  const nav = useNavigate()
+  const s = customer.status
+  if (s === 'exploring') {
+    return (
+      <div className="notice info" style={{ marginBottom: 16 }}>
+        <strong>You are exploring Verity.</strong>
+        <span>Browse the catalogue and build an order to see every check. When you are ready to submit, add your company details: we check every new business before its first order is processed.</span>
+        <div><button className="btn primary sm" onClick={() => nav('/company-details')}>Add company details</button></div>
+      </div>
+    )
+  }
+  if (s === 'awaiting_review') {
+    return <div className="notice info" style={{ marginBottom: 16 }}><strong>We are checking your company details.</strong><span>Keep building orders. You can submit them as soon as your account is approved.</span></div>
+  }
+  if (s === 'more_info') {
+    return (
+      <div className="notice warn" style={{ marginBottom: 16 }}>
+        <strong>We need a little more information.</strong>
+        {customer.admin_note && <span>{customer.admin_note}</span>}
+        <div><button className="btn sm" onClick={() => nav('/company-details')}>Update company details</button></div>
+      </div>
+    )
+  }
+  return null
+}
+
 export const BrandMark = () => (
   <span className="brand-mark">
     <svg width="16" height="16" viewBox="0 0 32 32"><path d="M7 8l9 17 9-17" fill="none" stroke="#f2c14e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -174,6 +202,7 @@ export default function Layout() {
           <Bell />
         </header>
         <main className="page">
+          {role === 'customer' && customer && customer.status !== 'active' && loc.pathname !== '/company-details' && <AccountBanner customer={customer} />}
           <PageErrorBoundary path={loc.pathname}><Outlet /></PageErrorBoundary>
         </main>
       </div>

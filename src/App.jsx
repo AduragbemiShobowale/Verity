@@ -3,7 +3,7 @@ import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import { BrandSplash } from './components/ui'
 import { Login, Register, Forgot, SetPassword, VerifyEmail, AuthFrame } from './pages/auth/AuthPages'
-import { RegistrationForm, AccountStatus } from './pages/auth/Onboarding'
+import { AccountStatus, StartExploring, CompanyDetails } from './pages/auth/Onboarding'
 import NewOrder from './pages/customer/NewOrder'
 import { CustomerDashboard, MyOrders, OrderDetail, Invoices, DeliveryCodes, Catalogue, Profile } from './pages/customer/CustomerPages'
 import { AllOrders, StaffOrder } from './pages/shared/StaffOrder'
@@ -20,6 +20,7 @@ const ROUTES = {
   customer: [
     ['/', <CustomerDashboard />], ['/new-order', <NewOrder />], ['/orders', <MyOrders />], ['/orders/:id', <OrderDetail />],
     ['/invoices', <Invoices />], ['/invoice/:id', <InvoiceView />], ['/codes', <DeliveryCodes />], ['/catalogue', <Catalogue />], ['/profile', <Profile />],
+    ['/company-details', <CompanyDetails />],
   ],
   ops: [
     ['/', <OpsDashboard />], ['/ops/approvals', <Approvals />], ['/ops/shortages', <Shortages />], ['/ops/orders', <AllOrders />],
@@ -74,8 +75,10 @@ export default function App() {
 
   if (role === 'customer') {
     if (!account.email_confirmed) return <VerifyEmail />
-    if (!customer) return <RegistrationForm />
-    if (customer.status !== 'active') return <AccountStatus />
+    // Try first, check later: a verified customer goes straight in. Company details are asked for when they are ready
+    // to submit an order (CompanyDetails); only rejected, on-hold and blocked accounts are kept out.
+    if (!customer) return <StartExploring />
+    if (['rejected', 'on_hold', 'blocked'].includes(customer.status)) return <AccountStatus />
   }
 
   return (

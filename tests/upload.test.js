@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rowsToOrder, parseCsv, textToRows, parseQty, matchProduct, detectColumns } from '../src/lib/upload.js'
+import { rowsToOrder, parseCsv, textToRows, parseQty, parsePrice, matchProduct, detectColumns } from '../src/lib/upload.js'
 
 const catalogue = [
   { id: 'c', sku: 'CEM-50', name: 'Cement, 50 kg bag' },
@@ -11,7 +11,20 @@ const catalogue = [
 
 test('finds a header row below a title', () => {
   const rows = [['Order from Adebayo Builders'], [], ['Item code', 'Description', 'Qty'], ['CEM-50', 'Cement', 20]]
-  assert.deepEqual(detectColumns(rows), { headerRow: 2, sku: 0, name: 1, qty: 2 })
+  assert.deepEqual(detectColumns(rows), { headerRow: 2, sku: 0, name: 1, qty: 2, price: -1 })
+})
+
+test('keeps the price a sheet quotes, so an out-of-date price can be reported', () => {
+  const rows = [['SKU', 'Qty', 'Unit price'], ['CEM-50', '30', '₦9,000'], ['ROD-12', '15', '']]
+  const out = rowsToOrder(rows, catalogue)
+  assert.deepEqual(out.items, [{ product_id: 'c', qty: 30, quoted_price: 9000 }, { product_id: 'r12', qty: 15 }])
+})
+
+test('reads prices the way people type them', () => {
+  assert.equal(parsePrice('NGN 9,000.50'), 9000.5)
+  assert.equal(parsePrice(7200), 7200)
+  assert.equal(parsePrice(''), null)
+  assert.equal(parsePrice('n/a'), null)
 })
 
 test('matches by SKU ignoring case and punctuation', () => {

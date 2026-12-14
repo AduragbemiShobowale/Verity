@@ -9,7 +9,7 @@ import { Card, PageHead, Kpi, StatusBadge, Badge, Empty, Loading, Modal, ReasonM
 const ACTION_NEEDED = ['validation_failed', 'rejected', 'payment_rejected', 'shortage_hold', 'awaiting_payment']
 
 export function CustomerDashboard() {
-  const { customer } = useAuth()
+  const { customer, profile } = useAuth()
   const nav = useNavigate()
   const { data } = useLoad(async () => {
     const [open, pay, out, recent] = await Promise.all([
@@ -27,7 +27,7 @@ export function CustomerDashboard() {
   }
   return (
     <>
-      <PageHead hero title={`Welcome, ${customer?.contact_name?.split(' ')[0] || ''}`} sub={customer?.name}>
+      <PageHead hero title={`Welcome, ${(customer?.contact_name || profile?.full_name || '').split(' ')[0]}`} sub={customer?.name}>
         <Link className="btn primary" to="/new-order">New order</Link>
       </PageHead>
       <div className="kpis">

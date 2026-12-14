@@ -164,7 +164,7 @@ export function ReasonModal({ title, label = 'Reason', placeholder, confirm = 'C
 
 export function ValidationReport({ results, compact }) {
   if (!results?.length) return null
-  const icon = { fail: '✕', warn: '!', pass: '✓' }
+  const icon = { fail: '✕', warn: '!', pass: '✓', info: 'i' }
   return (
     <div className="vr">
       {results.map((r, i) => (
