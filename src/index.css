@@ -350,3 +350,12 @@ a:hover > .kpi { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(16,24,2
 .v-mini svg { width: 18px; height: 18px; overflow: visible; }
 .v-mini path { fill: none; stroke: #f2c14e; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: v-draw 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .v-mini::after { animation: none; } .v-mini path { animation: none; stroke-dashoffset: 0; } }
+
+/* password field with a show/hide button inside it */
+.pw-field { position: relative; display: block; }
+.pw-field input { padding-right: 42px; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 30px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--ink-3); border-radius: 6px; cursor: pointer; }
+.pw-toggle:hover { color: var(--ink); background: var(--surface-2); }
+.pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pw-toggle[aria-pressed='true'] { color: var(--accent); }
