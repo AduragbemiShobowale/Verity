@@ -1,13 +1,50 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { rpc, uploadFile } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { AuthFrame } from './AuthPages'
 import { date } from '../../lib/format'
+import { BrandSplash, Card, PageHead } from '../../components/ui'
+
+// A verified customer without an account gets one straight away, with status 'exploring', so they can use Verity
+// before giving company details (migration 0018).
+export function StartExploring() {
+  const { refresh, signOut } = useAuth()
+  const [err, setErr] = useState(null)
+  useEffect(() => {
+    rpc('start_exploring').then(refresh).catch((e) => setErr(e.message))
+  }, [refresh])
+  if (!err) return <BrandSplash />
+  return (
+    <AuthFrame>
+      <h1>We could not open your account</h1>
+      <p>{err}</p>
+      <div className="row"><button className="btn" onClick={signOut}>Sign out</button></div>
+    </AuthFrame>
+  )
+}
+
+// Company details, asked for inside the app when the customer is ready to submit an order.
+export function CompanyDetails() {
+  const { customer } = useAuth()
+  const s = customer?.status
+  if (s === 'active') return <Navigate to="/" replace />
+  if (s === 'awaiting_review') {
+    return (
+      <>
+        <PageHead title="Company details" />
+        <Card><p><strong>Application received.</strong> We are checking your company details. You can keep building orders, and submit them once your account is approved. We will e-mail you with the decision.</p></Card>
+      </>
+    )
+  }
+  return <RegistrationForm inApp existing={s === 'more_info' ? customer : null} note={s === 'more_info' ? customer.admin_note : null} />
+}
 
 // Step 2 of registration (also used to resubmit after "more info" or a rejection).
-export function RegistrationForm({ existing, note }) {
+export function RegistrationForm({ existing, note, inApp }) {
   const { user, refresh, signOut } = useAuth()
+  const nav = useNavigate()
   const [f, setF] = useState({
     name: existing?.name || '', reg_no: existing?.reg_no || '', contact_name: existing?.contact_name || user?.user_metadata?.full_name || '',
     phone: existing?.phone || '', address: existing?.address || '', industry: existing?.industry || '',
@@ -31,18 +68,21 @@ export function RegistrationForm({ existing, note }) {
       for (const file of files) documents.push(await uploadFile('registration-docs', file, user.id))
       const r = await rpc('submit_registration', { p: { ...f, documents } })
       if (r.outcome === 'auto_approved') toast.success('Your account is active.')
+      else if (inApp) toast.success('Thank you. We are checking your details.')
       await refresh()
+      if (inApp) nav('/')
     } catch (e2) {
       setErr(e2.message)
       setBusy(false)
     }
   }
 
+  const Frame = inApp ? InAppFrame : AuthFrame
   return (
-    <AuthFrame wide>
+    <Frame wide>
       <div>
-        <h1>{existing ? 'Update your application' : 'Company details'}</h1>
-        <p className="muted">Step 2 of 2. We review every new business before it can order.</p>
+        {!inApp && <h1>{existing ? 'Update your application' : 'Company details'}</h1>}
+        <p className="muted">We check every new business before its first order is processed. You can keep using Verity while we check.</p>
       </div>
       {note && <div className="notice warn"><strong>Note from our team</strong>{note}</div>}
       <form className="form-grid" onSubmit={submit}>
@@ -59,10 +99,19 @@ export function RegistrationForm({ existing, note }) {
         {err && <div className="notice bad full">{err}</div>}
         <div className="row full">
           <button className="btn primary lg" disabled={busy}>{busy ? 'Submitting…' : 'Submit for review'}</button>
-          <button type="button" className="btn ghost" onClick={signOut}>Sign out</button>
+          {!inApp && <button type="button" className="btn ghost" onClick={signOut}>Sign out</button>}
         </div>
       </form>
-    </AuthFrame>
+    </Frame>
+  )
+}
+
+function InAppFrame({ children }) {
+  return (
+    <>
+      <PageHead title="Company details" />
+      <Card><div className="stack-lg">{children}</div></Card>
+    </>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 import readXlsxFile from 'read-excel-file'
 import { supabase, rpc } from '../../lib/supabase'
@@ -14,6 +15,8 @@ const stockBadge = (p) =>
 
 export default function NewOrder() {
   const nav = useNavigate()
+  const { customer } = useAuth()
+  const approved = customer?.status === 'active'
   const [params] = useSearchParams()
   const editId = params.get('edit')
   const [ref, setRef] = useState(null)
@@ -180,7 +183,8 @@ export default function NewOrder() {
 
   if (!ref) return <Loading />
   const fails = (report?.results || []).filter((r) => r.severity === 'fail')
-  const infos = (report?.results || []).filter((r) => r.severity === 'info')
+  // the account note is shown as its own notice in the review modal
+  const infos = (report?.results || []).filter((r) => r.severity === 'info' && r.rule !== 'account')
   const failFor = (pid) => fails.filter((r) => r.field === pid)
   const matches = search.length >= 1
     ? ref.catalogue.filter((p) => (p.name + ' ' + p.sku).toLowerCase().includes(search.toLowerCase())).slice(0, 8)
@@ -301,7 +305,13 @@ export default function NewOrder() {
       {review && (
         <Modal wide title="Check your order before you submit" onClose={() => setReview(false)} footer={<>
           <button className="btn" onClick={() => setReview(false)}>Go back and change it</button>
-          <button className="btn primary" disabled={!checked || busy} onClick={() => { setReview(false); submit(false) }}>Submit order</button>
+          {approved ? (
+            <button className="btn primary" disabled={!checked || busy} onClick={() => { setReview(false); submit(false) }}>Submit order</button>
+          ) : customer?.status === 'awaiting_review' ? (
+            <button className="btn primary" disabled>Waiting for account approval</button>
+          ) : (
+            <button className="btn primary" onClick={() => nav('/company-details')}>Add company details to submit</button>
+          )}
         </>}>
           <div className="stack">
             <div className="review-lines">
@@ -329,10 +339,11 @@ export default function NewOrder() {
             <div className="row between"><span className="muted">Total including delivery and tax</span><strong>{money(total)}</strong></div>
             {infos.length > 0 && <ValidationReport results={infos} compact />}
             {fails.length > 0 && <div className="notice bad">Some checks failed. If you submit now, the order will come back to you to fix.</div>}
-            <label className="review-check">
+            {!approved && <div className="notice info">Your draft is saved. {customer?.status === 'awaiting_review' ? 'You can submit it as soon as your account is approved.' : 'Add your company details to submit it. We check every new business before its first order is processed.'}</div>}
+            {approved && <label className="review-check">
               <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
               <span>I have checked this order: the products, sizes, colours, quantities and the delivery address are what I want.</span>
-            </label>
+            </label>}
           </div>
         </Modal>
       )}

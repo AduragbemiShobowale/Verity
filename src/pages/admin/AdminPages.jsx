@@ -7,7 +7,7 @@ import { money, date, dateTime, ago, ROLE_LABEL, STATUS, ACTIVE_STATUSES } from 
 import { Card, PageHead, Kpi, Badge, Empty, Loading, Modal, ReasonModal, StatusBadge, useLoad, q, countOf, useAction } from '../../components/ui'
 
 const head = () => ({ count: 'exact', head: true })
-const CUSTOMER_TONE = { active: 'good', awaiting_review: 'warn', more_info: 'warn', rejected: 'bad', on_hold: 'muted', blocked: 'bad' }
+const CUSTOMER_TONE = { exploring: 'muted', active: 'good', awaiting_review: 'warn', more_info: 'warn', rejected: 'bad', on_hold: 'muted', blocked: 'bad' }
 
 export function AdminDashboard() {
   const { data } = useLoad(async () => {

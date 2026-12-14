@@ -147,3 +147,13 @@ gives the fewest false alarms on seeds 0.42–0.44.
 7. **Mandatory-field completion** is still 100 %: in every run 17–32, all 258–260 orders that reached approval had an
    address, a date and at least one line.
 8. Runs 15 and 16 share the same `run_at`, because they were made in one statement (one transaction).
+
+## Later runs (added 14 December 2026)
+
+- **Runs 33–39** were made as admin@verity.example on 26 November 2026 between 15:00 and 15:02, after this report was
+  written, outside this work. They repeat the confirmation runs (33–35, seeds 0.45–0.47), the factor-4 tuning runs
+  (36–38, seeds 0.42–0.44) and the repeat run (39, seed 0.42). Each has the same inputs and the same outcomes as its
+  earlier counterpart (29–31, 20–22, 32), so no figure in this report changes.
+- **Run 40** (14 December 2026, seed 0.42, factor 4) was made after migrations 0014 to 0019 (uploaded-price check,
+  webhooks, live factor 4, try-first onboarding) to check they do not change the simulation. Its inputs and outcomes
+  are identical to runs 20, 32, 36 and 39.
