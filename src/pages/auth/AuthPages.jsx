@@ -5,6 +5,7 @@ import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { BrandMark } from '../../components/Layout'
 import AuthScene from '../../components/AuthScene'
+import { PasswordInput } from '../../components/ui'
 import { markActive, takeSignOutReason } from '../../components/IdleSignOut'
 
 export function AuthFrame({ children, wide }) {
@@ -58,7 +59,7 @@ export function Login() {
       {notice && <div className="notice info">{notice}</div>}
       <form className="stack" onSubmit={submit}>
         <label className="field">E-mail<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label className="field">Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label className="field">Password<PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {err && <div className="notice bad">{err}</div>}
         <button className="btn primary lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
@@ -107,8 +108,8 @@ export function Register() {
       <form className="stack" onSubmit={submit}>
         <label className="field">Your name<input value={f.full_name} onChange={set('full_name')} required /></label>
         <label className="field">Work e-mail <span className="hint">This becomes your username.</span><input type="email" value={f.email} onChange={set('email')} required /></label>
-        <label className="field">Password<input type="password" autoComplete="new-password" value={f.password} onChange={set('password')} required /></label>
-        <label className="field">Confirm password<input type="password" autoComplete="new-password" value={f.confirm} onChange={set('confirm')} required /></label>
+        <label className="field">Password<PasswordInput autoComplete="new-password" value={f.password} onChange={set('password')} required /></label>
+        <label className="field">Confirm password<PasswordInput autoComplete="new-password" value={f.confirm} onChange={set('confirm')} required /></label>
         {err && <div className="notice bad">{err}</div>}
         <button className="btn primary lg" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
       </form>
@@ -169,8 +170,8 @@ export function SetPassword({ forced }) {
         {forced && <p className="muted">Your account was created with a temporary password. Replace it before you continue.</p>}
       </div>
       <form className="stack" onSubmit={submit}>
-        <label className="field">New password<input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} required /></label>
-        <label className="field">Confirm<input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>
+        <label className="field">New password<PasswordInput autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} required /></label>
+        <label className="field">Confirm<PasswordInput autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>
         <button className="btn primary lg" disabled={busy}>Save password</button>
       </form>
       <button className="btn ghost" onClick={signOut}>Sign out</button>
