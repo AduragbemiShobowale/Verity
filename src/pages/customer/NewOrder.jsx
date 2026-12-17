@@ -6,12 +6,9 @@ import readXlsxFile from 'read-excel-file'
 import { supabase, rpc } from '../../lib/supabase'
 import { money, tomorrow, date } from '../../lib/format'
 import { rowsToOrder, parseCsv, textToRows } from '../../lib/upload'
-import { Card, PageHead, Modal, ValidationReport, Loading, Badge, Empty } from '../../components/ui'
+import { Card, PageHead, Modal, ValidationReport, Loading, Badge, Empty, Availability, orderRange } from '../../components/ui'
 
-const stockBadge = (p) =>
-  p.stock_status === 'out_of_stock' ? <Badge tone="bad">Out of stock</Badge>
-    : p.stock_status === 'low_stock' ? <Badge tone="warn">Only {p.only_left} left</Badge>
-      : <Badge tone="good">In stock</Badge>
+const stockBadge = (p) => <Availability p={p} />
 
 export default function NewOrder() {
   const nav = useNavigate()
@@ -211,7 +208,7 @@ export default function NewOrder() {
                   {matches.map((p) => (
                     <div key={p.id} className="notif" onClick={() => add(p)}>
                       <div className="row between"><strong>{p.name}</strong>{stockBadge(p)}</div>
-                      <div className="muted small">{p.sku} · {money(p.price)} per {p.unit} · min {p.min_qty}</div>
+                      <div className="muted small">{p.sku} · {money(p.price)} per {p.unit} · you can order {orderRange(p)}</div>
                     </div>
                   ))}
                 </div>
@@ -236,7 +233,8 @@ export default function NewOrder() {
                         </td>
                         <td>{stockBadge(p)}</td>
                         <td className="num">{money(p.price)}</td>
-                        <td><input className={errs.length ? 'bad' : ''} type="number" min={p.min_qty} max={p.max_qty} step="1" value={l.qty} onChange={(e) => setQty(l.product_id, e.target.value)} aria-label={`Quantity of ${p.name}`} /></td>
+                        <td><input className={errs.length ? 'bad' : ''} type="number" min={p.min_qty} max={Math.max(p.can_order ?? p.max_qty, p.min_qty)} step="1" value={l.qty} onChange={(e) => setQty(l.product_id, e.target.value)} aria-label={`Quantity of ${p.name}`} />
+                          <div className="muted small">{orderRange(p)}</div></td>
                         <td className="num">{money(p.price * (Number(l.qty) || 0))}</td>
                         <td><button className="btn ghost sm" onClick={() => remove(l.product_id)} aria-label={`Remove ${p.name}`}>✕</button></td>
                       </tr>

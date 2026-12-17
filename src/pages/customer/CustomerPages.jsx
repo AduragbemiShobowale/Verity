@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { supabase, rpc, uploadFile } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { money, date, dateTime, hoursLeft, STATUS } from '../../lib/format'
-import { Card, PageHead, Kpi, StatusBadge, Badge, Empty, Loading, Modal, ReasonModal, Timeline, ValidationReport, useLoad, q, countOf, useAction } from '../../components/ui'
+import { Card, PageHead, Kpi, StatusBadge, Badge, Empty, Loading, Modal, ReasonModal, Timeline, ValidationReport, useLoad, q, countOf, useAction, Availability, orderRange } from '../../components/ui'
 
 const ACTION_NEEDED = ['validation_failed', 'rejected', 'payment_rejected', 'shortage_hold', 'awaiting_payment']
 
@@ -346,12 +346,13 @@ export function Catalogue() {
       <input placeholder="Search…" value={s} onChange={(e) => setS(e.target.value)} style={{ maxWidth: 360 }} />
       <Card pad={false}>
         <div className="table-wrap"><table>
-          <thead><tr><th>Product</th><th>SKU</th><th>Unit</th><th className="num">Price</th><th>Order limits</th><th>Availability</th></tr></thead>
+          <thead><tr><th>Product</th><th>In stock</th><th>You can order now</th><th className="num">Price</th><th>Unit</th><th>SKU</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
-              <td><strong>{p.name}</strong></td><td className="mono">{p.sku}</td><td>{p.unit}</td><td className="num">{money(p.price)}</td>
-              <td className="muted">{p.min_qty}–{p.max_qty}</td>
-              <td>{p.stock_status === 'out_of_stock' ? <Badge tone="bad">Out of stock</Badge> : p.stock_status === 'low_stock' ? <Badge tone="warn">Only {p.only_left} left</Badge> : <Badge tone="good">In stock</Badge>}</td>
+              <td><strong>{p.name}</strong></td>
+              <td><Availability p={p} /></td>
+              <td>{orderRange(p)}<div className="muted small">per order {p.min_qty}–{p.max_qty}</div></td>
+              <td className="num">{money(p.price)}</td><td>{p.unit}</td><td className="mono">{p.sku}</td>
             </tr>
           ))}</tbody>
         </table></div>
