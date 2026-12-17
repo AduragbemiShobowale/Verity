@@ -238,3 +238,18 @@ export function PasswordInput(props) {
     </span>
   )
 }
+
+const plural = (n, unit) => (n === 1 || !unit ? unit : /(s|x|ch|sh)$/.test(unit) ? unit + 'es' : unit + 's')
+
+// How much of a product a customer can order now, from get_catalogue (available and can_order, migration 0020).
+export function Availability({ p }) {
+  const n = p.available ?? 0
+  if (n <= 0) return <Badge tone="bad">Out of stock</Badge>
+  const label = `${n.toLocaleString('en-GB')} ${plural(n, p.unit)} available`
+  if (p.can_order < p.min_qty) return <Badge tone="bad">{label}</Badge>
+  return <Badge tone={p.stock_status === 'low_stock' ? 'warn' : 'good'}>{label}</Badge>
+}
+
+// The quantity range a customer can order now: the minimum up to the smaller of stock and the per-order maximum.
+export const orderRange = (p) => (p.can_order >= p.min_qty ? `${p.min_qty.toLocaleString('en-GB')}–${p.can_order.toLocaleString('en-GB')}`
+  : (p.available ?? 0) > 0 ? `Not enough for the minimum of ${p.min_qty}` : 'Not available now')

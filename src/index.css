@@ -65,6 +65,8 @@ small, .small { font-size: 12px; }
 .icon-btn.menu-btn { display: none; }
 .side-scrim { display: none; }
 .page { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; display: grid; gap: 20px; }
+/* grid children may shrink below their content, so a wide table scrolls inside .table-wrap instead of widening the page on phones */
+.page > * { min-width: 0; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head p { color: var(--ink-3); margin-top: 4px; }
 
